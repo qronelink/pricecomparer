@@ -1,0 +1,222 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  password      String
+  role          String    @default("user") // "user" | "admin"
+  avatar        String?
+  phone         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  wishlistItems WishlistItem[]
+  savedComparisons SavedComparison[]
+  priceAlerts   PriceAlert[]
+  reviews       Review[]
+  notifications Notification[]
+  recentViews   RecentView[]
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  icon        String?
+  description String?
+  image       String?
+  createdAt   DateTime  @default(now())
+
+  products    Product[]
+}
+
+model Brand {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  logo        String?
+  website     String?
+  createdAt   DateTime  @default(now())
+
+  products    Product[]
+}
+
+model Seller {
+  id             String    @id @default(cuid())
+  name           String    @unique
+  slug           String    @unique
+  logo           String?
+  website        String?
+  rating         Float     @default(0)
+  reviewCount    Int       @default(0)
+  shippingPolicy String?
+  returnPolicy   String?
+  deliveryDays   Int       @default(3)
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  productPrices  ProductPrice[]
+}
+
+model Product {
+  id            String    @id @default(cuid())
+  name          String
+  slug          String    @unique
+  description   String?
+  categoryId    String
+  brandId       String
+  images        String    @default("[]") // JSON array of image URLs
+  isFeatured    Boolean   @default(false)
+  isTrending    Boolean   @default(false)
+  avgRating     Float     @default(0)
+  reviewCount   Int       @default(0)
+  totalViews    Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  category      Category  @relation(fields: [categoryId], references: [id])
+  brand         Brand     @relation(fields: [brandId], references: [id])
+  prices        ProductPrice[]
+  specs         ProductSpec[]
+  reviews       Review[]
+  wishlistItems WishlistItem[]
+  priceAlerts   PriceAlert[]
+  priceHistory  PriceHistory[]
+  recentViews   RecentView[]
+}
+
+model ProductPrice {
+  id            String    @id @default(cuid())
+  productId     String
+  sellerId      String
+  listedPrice   Float
+  discountPrice Float
+  shippingCharge Float    @default(0)
+  finalPrice    Float
+  stockStatus   String    @default("in_stock") // "in_stock" | "out_of_stock" | "limited"
+  deliveryDays  Int       @default(3)
+  offerText     String?
+  productUrl    String?
+  couponCode    String?
+  returnPolicy  String?
+  warranty      String?
+  isBestPrice   Boolean   @default(false)
+  isBestValue   Boolean   @default(false)
+  isFastestDelivery Boolean @default(false)
+  updatedAt     DateTime  @updatedAt @default(now())
+
+  product       Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  seller        Seller    @relation(fields: [sellerId], references: [id])
+}
+
+model ProductSpec {
+  id          String    @id @default(cuid())
+  productId   String
+  specKey     String
+  specValue   String
+
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Review {
+  id          String    @id @default(cuid())
+  productId   String
+  userId      String
+  rating      Int
+  title       String?
+  body        String?
+  helpfulCount Int      @default(0)
+  isVerified  Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id])
+}
+
+model WishlistItem {
+  id          String    @id @default(cuid())
+  userId      String
+  productId   String
+  createdAt   DateTime  @default(now())
+
+  user        User      @relation(fields: [userId], references: [id])
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+model SavedComparison {
+  id          String    @id @default(cuid())
+  userId      String
+  name        String
+  productIds  String    // JSON array of product IDs
+  createdAt   DateTime  @default(now())
+
+  user        User      @relation(fields: [userId], references: [id])
+}
+
+model PriceAlert {
+  id            String    @id @default(cuid())
+  userId        String
+  productId     String
+  targetPrice   Float
+  currentPrice  Float
+  isTriggered   Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+
+  user          User      @relation(fields: [userId], references: [id])
+  product       Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model PriceHistory {
+  id          String    @id @default(cuid())
+  productId   String
+  price       Float
+  date        DateTime  @default(now())
+
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id          String    @id @default(cuid())
+  userId      String
+  title       String
+  message     String
+  type        String    @default("info") // "info" | "success" | "warning" | "price_alert"
+  isRead      Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  user        User      @relation(fields: [userId], references: [id])
+}
+
+model RecentView {
+  id          String    @id @default(cuid())
+  userId      String
+  productId   String
+  viewedAt    DateTime  @default(now())
+
+  user        User      @relation(fields: [userId], references: [id])
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+model Coupon {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  description String?
+  discountType String   @default("percent") // "percent" | "flat"
+  discountValue Float
+  minAmount   Float     @default(0)
+  expiresAt   DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+}
